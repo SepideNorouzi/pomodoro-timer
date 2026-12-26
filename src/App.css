@@ -32,16 +32,25 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: .85rem;
   justify-content: center;
   min-width: 0;
   padding: 5.25rem 1.5rem 1.25rem;
   background:
-    radial-gradient(circle at 18px 18px, rgb(255 255 255 / 62%) 2px, transparent 2.5px) 0 0 / 36px 36px,
+    radial-gradient(circle at 18px 18px, rgb(115 137 211 / 34%) 2px, transparent 2.75px) 0 0 / 36px 36px,
     linear-gradient(135deg, #f5f7ff, #e3e9ff);
 }
 
 .timer-panel.expanded { width: 100%; }
+
+.timer-workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .55rem;
+  max-width: 680px;
+  min-height: 0;
+  width: min(100%, 680px);
+}
 
 .timer-container {
   align-items: center;
@@ -49,11 +58,14 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
   border: 5px solid #1c2259;
   box-shadow: 10px 10px 0 #1c2259, inset 0 0 0 5px #dce4ff;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: clamp(.85rem, 2vw, 1.35rem);
-  max-width: 680px;
+  justify-content: center;
+  min-height: 0;
+  max-width: none;
   padding: clamp(1.25rem, 3vw, 2.25rem);
-  width: min(100%, 680px);
+  width: 100%;
 }
 
 .mode-selector { display: flex; gap: .55rem; width: 100%; }
@@ -119,10 +131,10 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 .timer-controls__icon-btn { height: 44px; width: 44px; }
 .timer-controls__icon-btn:hover, .pixel-button:hover, .duration-setting__button:hover { background: #edf1ff; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #1c2259; }
 
-.progress-bar { background: #fff; border: 4px solid #1c2259; box-shadow: 4px 4px 0 #1c2259; height: 20px; max-width: 680px; overflow: hidden; width: min(100%, 680px); }
+.progress-bar { background: #fff; border: 4px solid #1c2259; box-shadow: 4px 4px 0 #1c2259; flex: 0 0 20px; height: 20px; max-width: none; overflow: hidden; width: 100%; }
 .progress-bar__fill { background: repeating-linear-gradient(90deg, #ff7ba4 0 13px, #ff8caf 13px 17px); border-right: 3px solid #1c2259; height: 100%; min-width: 0; transition: width .25s linear; }
 
-.task-input { background: #fff; border: 4px solid #1c2259; box-shadow: 6px 6px 0 #1c2259; display: flex; max-width: 680px; width: min(100%, 680px); }
+.task-input { background: #fff; border: 4px solid #1c2259; box-shadow: 6px 6px 0 #1c2259; display: flex; max-width: none; width: 100%; }
 .task-input__field { background: transparent; border: 0; color: #1c2259; flex: 1; font-family: ui-rounded, system-ui, sans-serif; font-size: 1rem; min-width: 0; outline: none; padding: .8rem 1rem; }
 .task-input__field::placeholder { color: #6971a5; }
 .task-input__field:focus { background: #fffdf1; }
@@ -151,14 +163,20 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 .task-list__header { color: #505b98; display: flex; font-size: .57rem; justify-content: space-between; letter-spacing: .07em; padding: .05rem .3rem; text-transform: uppercase; }
 .task-list--empty { align-items: center; border: 3px dashed #99a6dc; color: #59659a; display: flex; flex: 1; justify-content: center; min-height: 100px; text-align: center; }
 .task-list__empty-msg { font-size: .65rem; line-height: 1.8; max-width: 180px; }
-.task-item { align-items: center; background: #fff; border: 3px solid #1c2259; box-shadow: 4px 4px 0 #1c2259; cursor: pointer; display: flex; gap: .45rem; min-height: 66px; padding: .65rem .7rem .65rem .9rem; transition: transform .12s ease, box-shadow .12s ease, background .12s ease; }
+.task-item { align-items: center; background: var(--task-color, #fff); border: 3px solid #1c2259; box-shadow: 4px 4px 0 #1c2259; cursor: pointer; display: flex; gap: .45rem; min-height: 66px; padding: .65rem .7rem .65rem .9rem; transition: transform .12s ease, box-shadow .12s ease, background .12s ease; }
 .task-item:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #1c2259; }
-.task-item.is-active { background: #ff7ba4; color: #fff; }
+.task-item.is-active { box-shadow: 6px 6px 0 #1c2259, inset 0 0 0 3px rgb(255 255 255 / 72%); }
+.task-item--color-0 { --task-color: #f4d1da; }
+.task-item--color-1 { --task-color: #d2eadb; }
+.task-item--color-2 { --task-color: #f9edb7; }
+.task-item--color-3 { --task-color: #d7e0f5; }
+.task-item--color-4 { --task-color: #e1d4f1; }
+.task-item--color-5 { --task-color: #f8ddc5; }
 .task-item__name { flex: 1; font-family: ui-rounded, system-ui, sans-serif; font-size: .94rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-item__duration { font-size: .56rem; white-space: nowrap; }
 .task-item__delete-btn { align-items: center; background: transparent; border: 0; color: #ff5c8d; cursor: pointer; display: flex; flex: 0 0 auto; padding: .35rem; }
 .task-item__delete-btn:hover { color: #b72856; transform: scale(1.12); }
-.task-item.is-active .task-item__delete-btn { color: #fff; }
+.task-item.is-active .task-item__delete-btn { color: #1c2259; }
 .sidebar__status { align-items: center; background: rgb(255 255 255 / 62%); border: 3px solid #1c2259; display: flex; font-size: .53rem; gap: .55rem; padding: .6rem .7rem; text-transform: uppercase; }
 .sidebar__status-dot { background: #8591be; border: 2px solid #1c2259; height: 10px; width: 10px; }
 .sidebar__status-dot.is-running { background: #7ed6a5; box-shadow: 0 0 0 2px rgb(126 214 165 / 28%); }
@@ -203,6 +221,8 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 @media (max-width: 900px) {
   .app { flex-direction: column; overflow: visible; }
   .timer-panel { padding-top: 6.25rem; }
+  .timer-workspace { flex: none; }
+  .timer-container { flex: none; }
   .sidebar { border-left: 0; border-top: 5px solid #1c2259; min-width: 0; padding: 2rem 1.25rem; width: 100%; }
   .sidebar__tasks { min-height: 260px; }
 }

@@ -41,21 +41,23 @@ const App = () => {
       <div className="app">
         <LifeCounter />
         <main className={`timer-panel ${isExpanded ? "expanded" : ""}`}>
-          <section className="timer-container">
-            <ModeSelector />
+          <div className="timer-workspace">
+            <section className="timer-container">
+              <ModeSelector />
 
-            <TimerDisplay />
+              <TimerDisplay />
 
-            <TimerControls
-              onSettings={handleSettings}
-              onExpand={handleExpand}
-              isExpanded={isExpanded}
-            />
-          </section>
+              <TimerControls
+                onSettings={handleSettings}
+                onExpand={handleExpand}
+                isExpanded={isExpanded}
+              />
+            </section>
 
-          <ProgressBar />
+            <ProgressBar />
 
-          {!isExpanded && <TaskInput />}
+            {!isExpanded && <TaskInput />}
+          </div>
         </main>
 
         {!isExpanded && <Sidebar />}

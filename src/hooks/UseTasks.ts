@@ -3,6 +3,22 @@ import { type Task } from "../types";
 
 const TASKS_STORAGE_KEY = "pomodoro-tasks";
 const LEGACY_TASKS_STORAGE_KEY = "tasks";
+const TASK_COLOR_COUNT = 6;
+
+type StoredTask = Omit<Task, "colorIndex"> & { colorIndex?: unknown };
+
+function isStoredTask(task: unknown): task is StoredTask {
+  if (typeof task !== "object" || task === null) return false;
+
+  const candidate = task as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.name === "string" &&
+    typeof candidate.totalSeconds === "number" &&
+    Number.isFinite(candidate.totalSeconds) &&
+    candidate.totalSeconds >= 0
+  );
+}
 
 export interface UseTasksReturn {
   tasks: Task[];
@@ -25,16 +41,15 @@ export function useTasks(): UseTasksReturn {
       const parsed: unknown = JSON.parse(savedTasks);
       if (!Array.isArray(parsed)) return [];
 
-      return parsed.filter(
-        (task): task is Task =>
-          typeof task === "object" &&
-          task !== null &&
-          typeof task.id === "string" &&
-          typeof task.name === "string" &&
-          typeof task.totalSeconds === "number" &&
-          Number.isFinite(task.totalSeconds) &&
-          task.totalSeconds >= 0,
-      );
+      return parsed.filter(isStoredTask).map((task, index) => ({
+        ...task,
+        colorIndex:
+          typeof task.colorIndex === "number" &&
+          Number.isInteger(task.colorIndex) &&
+          task.colorIndex >= 0
+            ? task.colorIndex % TASK_COLOR_COUNT
+            : index % TASK_COLOR_COUNT,
+      }));
     } catch {
       return [];
     }
@@ -47,13 +62,15 @@ export function useTasks(): UseTasksReturn {
     const trimmed = name.trim();
     if (!trimmed) return; // never add empty tasks
 
-    const newTask: Task = {
-      id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      name: trimmed,
-      totalSeconds: 0,
-    };
-    //always appends to the freshest state
-    setTasks((prev) => [...prev, newTask]);
+    setTasks((previousTasks) => [
+      ...previousTasks,
+      {
+        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        name: trimmed,
+        totalSeconds: 0,
+        colorIndex: previousTasks.length % TASK_COLOR_COUNT,
+      },
+    ]);
   }, []);
 
   // Log elapsed seconds to a specific task

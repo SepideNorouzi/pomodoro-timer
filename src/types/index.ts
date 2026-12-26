@@ -12,4 +12,5 @@ export interface Task {
   id: string;
   name: string;
   totalSeconds: number;
+  colorIndex: number;
 }

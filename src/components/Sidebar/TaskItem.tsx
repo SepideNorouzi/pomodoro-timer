@@ -26,7 +26,7 @@ const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
 
   return (
     <div
-      className={`task-item ${isActive ? "is-active" : ""}`}
+      className={`task-item task-item--color-${task.colorIndex} ${isActive ? "is-active" : ""}`}
       onClick={selectTask}
       onKeyDown={handleKeyDown}
       role="button"
