@@ -1,6 +1,9 @@
 import { useState, useCallback, useEffect } from "react";
 import { type Task } from "../types";
 
+const TASKS_STORAGE_KEY = "pomodoro-tasks";
+const LEGACY_TASKS_STORAGE_KEY = "tasks";
+
 export interface UseTasksReturn {
   tasks: Task[];
   addTask: (name: string) => void;
@@ -14,11 +17,27 @@ export function useTasks(): UseTasksReturn {
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
 
   const [tasks, setTasks] = useState<Task[]>(() => {
-    const savedTasks = localStorage.getItem("tasks");
-    if (!savedTasks) {
+    try {
+      const savedTasks =
+        localStorage.getItem(TASKS_STORAGE_KEY) ??
+        localStorage.getItem(LEGACY_TASKS_STORAGE_KEY);
+      if (!savedTasks) return [];
+      const parsed: unknown = JSON.parse(savedTasks);
+      if (!Array.isArray(parsed)) return [];
+
+      return parsed.filter(
+        (task): task is Task =>
+          typeof task === "object" &&
+          task !== null &&
+          typeof task.id === "string" &&
+          typeof task.name === "string" &&
+          typeof task.totalSeconds === "number" &&
+          Number.isFinite(task.totalSeconds) &&
+          task.totalSeconds >= 0,
+      );
+    } catch {
       return [];
     }
-    return JSON.parse(savedTasks);
   });
 
   // Add a new task
@@ -29,7 +48,7 @@ export function useTasks(): UseTasksReturn {
     if (!trimmed) return; // never add empty tasks
 
     const newTask: Task = {
-      id: crypto.randomUUID(),
+      id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       name: trimmed,
       totalSeconds: 0,
     };
@@ -50,12 +69,17 @@ export function useTasks(): UseTasksReturn {
     );
   }, []);
 
-  const deleteTask = (id: string) => {
+  const deleteTask = useCallback((id: string) => {
     setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
-  };
+    setActiveTaskId((currentId) => (currentId === id ? null : currentId));
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+    try {
+      localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+    } catch {
+      // The timer remains usable when storage is unavailable or full.
+    }
   }, [tasks]);
 
   return { tasks, addTask, logTime, deleteTask, activeTaskId, setActiveTaskId };

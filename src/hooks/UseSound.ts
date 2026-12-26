@@ -1,54 +1,80 @@
-import { useRef, useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
+type Tone = {
+  frequency: number;
+  start: number;
+  duration: number;
+  volume: number;
+  type?: OscillatorType;
+};
+
+/** Lightweight synthesized sounds with no network requests or audio assets. */
 export function useSound() {
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
-  // Lazily initialize the AudioContext on first use.
-  // WHY lazy? Browsers require a user gesture before AudioContext can be created
-  // (or at least before it can be resumed). Lazy init ensures to create it
-  // only after the first interaction has happened.
-  const getCtx = useCallback((): AudioContext => {
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new AudioContext();
+  const getContext = useCallback(() => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new AudioContext();
     }
-    return audioCtxRef.current;
+
+    const context = audioContextRef.current;
+    if (context.state === "suspended") {
+      void context.resume();
+    }
+    return context;
   }, []);
 
-  const playBeep = useCallback(
-    (
-      frequency = 880, // Hz — 880 a clean "ding" pitch (A5 note)
-      duration = 0.6, // seconds
-      volume = 0.4, // 0 to 1
-    ) => {
-      const ctx = getCtx();
+  const playTones = useCallback(
+    (tones: Tone[]) => {
+      const context = getContext();
+      const now = context.currentTime;
 
-      // the wave generator (makes the actual tone)
-      const oscillator = ctx.createOscillator();
-      // volume envelope (controls how loud it is over time)
-      const gainNode = ctx.createGain();
+      tones.forEach(({ frequency, start, duration, volume, type = "square" }) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const startAt = now + start;
+        const endAt = startAt + duration;
 
-      // Wire the signal chain: oscillator → gainNode → speakers
-      oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, startAt);
+        gain.gain.setValueAtTime(0.001, startAt);
+        gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, endAt);
 
-      // Sine wave sounds smooth and clean
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
-
-      // Start at the target volume
-      gainNode.gain.setValueAtTime(volume, ctx.currentTime);
-      // Fade out to silence over the duration
-      // at the end of the beep
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.001, // near-zero (can't ramp to exact 0)
-        ctx.currentTime + duration,
-      );
-
-      oscillator.start(ctx.currentTime);
-      oscillator.stop(ctx.currentTime + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(startAt);
+        oscillator.stop(endAt + 0.01);
+      });
     },
-    [getCtx],
+    [getContext],
   );
 
-  return { playBeep };
+  const playButtonClick = useCallback(() => {
+    playTones([{ frequency: 160, start: 0, duration: 0.045, volume: 0.055 }]);
+  }, [playTones]);
+
+  const playStart = useCallback(() => {
+    playTones([
+      { frequency: 523.25, start: 0, duration: 0.08, volume: 0.09 },
+      { frequency: 783.99, start: 0.09, duration: 0.14, volume: 0.11, type: "sine" },
+    ]);
+  }, [playTones]);
+
+  const playComplete = useCallback(() => {
+    playTones([
+      { frequency: 659.25, start: 0, duration: 0.16, volume: 0.1, type: "sine" },
+      { frequency: 783.99, start: 0.17, duration: 0.16, volume: 0.11, type: "sine" },
+      { frequency: 1046.5, start: 0.35, duration: 0.34, volume: 0.13, type: "sine" },
+    ]);
+  }, [playTones]);
+
+  useEffect(
+    () => () => {
+      audioContextRef.current?.close().catch(() => undefined);
+    },
+    [],
+  );
+
+  return { playButtonClick, playStart, playComplete };
 }

@@ -1,4 +1,3 @@
-import React from "react";
 import { type Task } from "../../types";
 import TaskItem from "./TaskItem";
 
@@ -11,11 +10,11 @@ interface TaskListProps {
 //   2. Has tasks → show the column headers + a TaskItem for each task
 
 // The header row ("task | duration") only appears once the list is non-empty,
-const TaskList: React.FC<TaskListProps> = ({ tasks }) => {
+const TaskList = ({ tasks }: TaskListProps) => {
   if (tasks.length === 0) {
     return (
       <div className="task-list task-list--empty">
-        <p className="task-list__empty-msg">no tasks added</p>
+        <p className="task-list__empty-msg">Add a task to begin your focus run.</p>
       </div>
     );
   }

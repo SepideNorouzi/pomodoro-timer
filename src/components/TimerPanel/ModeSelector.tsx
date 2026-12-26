@@ -9,7 +9,7 @@ const MODES: { value: TimerMode; label: string }[] = [
 ];
 
 const ModeSelector: React.FC = () => {
-  const { mode, setMode } = useTimerContext();
+  const { mode, setMode, playButtonClick } = useTimerContext();
 
   return (
     <div className="mode-selector">
@@ -20,7 +20,10 @@ const ModeSelector: React.FC = () => {
           <button
             key={value}
             className={`mode-selector__btn ${isActive ? "is-active" : ""}`}
-            onClick={() => setMode(value)}
+            onClick={() => {
+              if (!isActive) playButtonClick();
+              setMode(value);
+            }}
             type="button"
             aria-pressed={isActive}
           >

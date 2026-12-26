@@ -11,8 +11,9 @@ This is a personal Pomodoro timer app built to support deep study sessions. The 
 ## Features
 
 - **Multiple timer modes** — Focus, Short Break, and Long Break
-- **Countdown display** — Clear, readable timer with start/pause control
-- **Task input & sidebar** — Add and track tasks alongside your timer
+- **Accurate countdown** — A deadline-based timer stays accurate after tab throttling or device sleep
+- **Retro sound design** — Synthesized keyboard-click feedback, a start chime, and a gentle completion melody
+- **Task input & sidebar** — Add, select, delete, and track tasks alongside your timer
 - **Progress bar** — Visual feedback for the current session
 - **Action buttons** — Reset, skip, and manage your session flow
 - **Clean, modular architecture** — Components are small and focused
@@ -40,7 +41,7 @@ pomodoro-timer/
 │   ├── hooks/             # Custom React hooks (timer logic, etc.)
 │   ├── types/             # TypeScript type definitions
 │   └── App.tsx            # Root component
-├── global.css             # Global styles
+├── App.css                # Responsive global and component styles
 ├── index.html             # HTML entry point
 ├── vite.config.ts         # Vite configuration
 ├── tsconfig.json          # TypeScript config

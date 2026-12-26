@@ -1,20 +1,20 @@
-import React, { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useTaskContext } from "../../context/TaskContext";
+import { useTimerContext } from "../../context/TimerContext";
 
-// Once "add task" is clicked, it calls onAddTask (lifting state up to useTasks)
-// and then clears itself.
-const TaskInput: React.FC = () => {
+const TaskInput = () => {
   const [value, setValue] = useState<string>("");
   const { addTask } = useTaskContext();
+  const { playButtonClick } = useTimerContext();
 
   const handleAdd = () => {
     if (!value.trim()) return; // don't submit empty strings
+    playButtonClick();
     addTask(value);
     setValue(""); // reset field after submission
   };
 
-  // Pressing Enter should also submit
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") handleAdd();
   };
 
@@ -23,7 +23,7 @@ const TaskInput: React.FC = () => {
       <input
         className="task-input__field"
         type="text"
-        placeholder="what are you working on ?"
+        placeholder="What are you working on?"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}

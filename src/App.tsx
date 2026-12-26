@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import ModeSelector from "./components/TimerPanel/ModeSelector";
 import TimerDisplay from "./components/TimerPanel/TimerDisplay";
 import TimerControls from "./components/TimerPanel/TimerControls";
@@ -10,9 +10,7 @@ import { useTaskContext } from "./context/TaskContext";
 import { useTimerContext } from "./context/TimerContext";
 import LifeCounter from "./components/Design/LifeCounter";
 
-//   timer panel  → flex: 0 0 70%  (fixed 70%)
-//   sidebar      → flex: 1        (takes the remaining 30%)
-const App: React.FC = () => {
+const App = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -20,14 +18,13 @@ const App: React.FC = () => {
   const { setOnTick } = useTimerContext();
 
   useEffect(() => {
-    setOnTick(() => {
+    setOnTick((elapsedSeconds) => {
       if (activeTaskId) {
-        logTime(activeTaskId, 1);
+        logTime(activeTaskId, elapsedSeconds);
       }
     });
-  }, [setOnTick, logTime]);
+  }, [activeTaskId, logTime, setOnTick]);
 
-  // Whenever the active task changes,update the timer's onTick callback
   const handleSettings = () => {
     setIsSettingsOpen(true);
   };
@@ -43,9 +40,7 @@ const App: React.FC = () => {
     <>
       <div className="app">
         <LifeCounter />
-        {/*Timer Panel (70%) */}
         <main className={`timer-panel ${isExpanded ? "expanded" : ""}`}>
-          {/* Timer container */}
           <section className="timer-container">
             <ModeSelector />
 
@@ -54,17 +49,15 @@ const App: React.FC = () => {
             <TimerControls
               onSettings={handleSettings}
               onExpand={handleExpand}
+              isExpanded={isExpanded}
             />
           </section>
 
-          {/* fills as the session elapses */}
           <ProgressBar />
 
-          {/* Task input*/}
           {!isExpanded && <TaskInput />}
         </main>
 
-        {/* Sidebar (30%)*/}
         {!isExpanded && <Sidebar />}
 
         <SettingsModal isOpen={isSettingsOpen} onClose={closeSettings} />

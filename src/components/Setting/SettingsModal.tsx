@@ -1,5 +1,6 @@
 import DurationSetting from "./DurationSetting";
 import { useTimerContext } from "../../context/TimerContext";
+import { useEffect } from "react";
 import { X } from "lucide-react";
 
 interface SettingsModalProps {
@@ -8,44 +9,45 @@ interface SettingsModalProps {
 }
 
 const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
-  const { durations, updateDuration } = useTimerContext();
+  const { durations, updateDuration, playButtonClick } = useTimerContext();
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div className="settings-backdrop" onMouseDown={onClose}>
       <div
-        className="
-    relative
-    bg-[#efefef]
-    border-[5px]
-    border-black
-    shadow-[4px_4px_0px_#1c2259]
-    p-8
-    w-[800px]
-    h-[400px]
-    max-md:w-[95vw]
-    max-md:h-auto
-  "
+        className="settings-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        onMouseDown={(event) => event.stopPropagation()}
       >
         <button
-          className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center border-[3px] border-black bg-[#ff7ba4] shadow-[4px_4px_0px_#1c2259] text-xs hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
-          onClick={onClose}
+          className="settings-modal__close pixel-button"
+          onClick={() => {
+            playButtonClick();
+            onClose();
+          }}
+          type="button"
+          aria-label="Close settings"
         >
-          <X />
+          <X size={18} strokeWidth={3} />
         </button>
-
-        <div
-          className="
-    flex
-    flex-row
-    max-md:flex-col
-    h-full
-    items-center
-    justify-center
-    gap-8
-    max-md:gap-4
-  ">
+        <div className="settings-modal__heading">
+          <p className="eyebrow">Tune your run</p>
+          <h2 id="settings-title">Session settings</h2>
+        </div>
+        <div className="settings-modal__content">
           <DurationSetting
             title="Pomodoro"
             value={durations.pomodoro / 60}

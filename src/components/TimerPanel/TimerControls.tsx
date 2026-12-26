@@ -1,25 +1,37 @@
 import React from "react";
 import { useTimerContext } from "../../context/TimerContext";
-import { Maximize, Settings, TimerReset } from "lucide-react";
+import { Maximize, Minimize, Settings, TimerReset } from "lucide-react";
 
 interface TimerControlsProps {
   onSettings: () => void;
   onExpand: () => void;
+  isExpanded: boolean;
 }
 
 const TimerControls: React.FC<TimerControlsProps> = ({
   onSettings,
   onExpand,
+  isExpanded,
 }) => {
-  const { status, start, pause, reset } = useTimerContext();
+  const { status, start, pause, reset, playButtonClick, playStart } = useTimerContext();
   const isRunning = status === "running";
+  const handlePrimaryAction = () => {
+    if (isRunning) {
+      playButtonClick();
+      pause();
+      return;
+    }
+
+    playStart();
+    start();
+  };
 
   return (
     <div className="timer-controls">
       {/* Primary Action Button - Wide horizontal block */}
       <button
         className="timer-controls__primary"
-        onClick={isRunning ? pause : start}
+        onClick={handlePrimaryAction}
         type="button"
       >
         {isRunning ? "pause" : "start"}
@@ -30,7 +42,10 @@ const TimerControls: React.FC<TimerControlsProps> = ({
         {/* Reset Button */}
         <button
           className="timer-controls__icon-btn"
-          onClick={reset}
+          onClick={() => {
+            playButtonClick();
+            reset();
+          }}
           type="button"
           title="Reset timer"
           aria-label="Reset timer"
@@ -41,7 +56,10 @@ const TimerControls: React.FC<TimerControlsProps> = ({
         {/* Settings Button */}
         <button
           className="timer-controls__icon-btn"
-          onClick={onSettings}
+          onClick={() => {
+            playButtonClick();
+            onSettings();
+          }}
           type="button"
           title="Settings"
           aria-label="Settings"
@@ -52,12 +70,19 @@ const TimerControls: React.FC<TimerControlsProps> = ({
         {/* Expand Button */}
         <button
           className="timer-controls__icon-btn"
-          onClick={onExpand}
+          onClick={() => {
+            playButtonClick();
+            onExpand();
+          }}
           type="button"
-          title="Expand"
-          aria-label="Expand"
+          title={isExpanded ? "Exit expanded view" : "Expand"}
+          aria-label={isExpanded ? "Exit expanded view" : "Expand"}
         >
-          <Maximize size={20} strokeWidth={3} />
+          {isExpanded ? (
+            <Minimize size={20} strokeWidth={3} />
+          ) : (
+            <Maximize size={20} strokeWidth={3} />
+          )}
         </button>
       </div>
     </div>

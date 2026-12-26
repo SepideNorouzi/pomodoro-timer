@@ -1,7 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { type TimerMode, type TimerStatus } from "../types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MODE_DURATIONS, type TimerMode, type TimerStatus } from "../types";
 
-// Everything the UI needs to display and control the timer.
 export interface UseTimerReturn {
   mode: TimerMode;
   status: TimerStatus;
@@ -9,134 +8,153 @@ export interface UseTimerReturn {
   progress: number;
   durations: Record<TimerMode, number>;
   updateDuration: (mode: TimerMode, minutes: number) => void;
-  setMode: (m: TimerMode) => void;
-  setOnTick: (fn: () => void) => void;
-  setOnComplete: (fn: () => void) => void;
+  setMode: (mode: TimerMode) => void;
+  setOnTick: (callback: (elapsedSeconds: number) => void) => void;
+  setOnComplete: (callback: () => void) => void;
   start: () => void;
   pause: () => void;
   reset: () => void;
 }
 
+const TIMER_REFRESH_MS = 250;
+
+/**
+ * A deadline-based countdown. The screen may sleep or a tab may be throttled,
+ * but each refresh derives the remaining time from the real clock so it never
+ * drifts behind real time.
+ */
 export function useTimer(): UseTimerReturn {
-  const [currentMode, setModeState] = useState<TimerMode>("pomodoro");
+  const [mode, setModeState] = useState<TimerMode>("pomodoro");
   const [status, setStatus] = useState<TimerStatus>("idle");
-  const [durations, setDurations] = useState({
-    pomodoro: 25 * 60,
-    short_break: 5 * 60,
-    long_break: 15 * 60,
-  });
-  const [secondsLeft, setSecondsLeft] = useState<number>(durations.pomodoro);
+  const [durations, setDurations] = useState<Record<TimerMode, number>>(MODE_DURATIONS);
+  const [secondsLeft, setSecondsLeft] = useState(MODE_DURATIONS.pomodoro);
 
-  // useRef keeps the interval ID stable across renders without triggering
-  // a re-render itself. If i stored it in useState, we'd cause an extra cycle.
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const deadlineRef = useRef<number | null>(null);
+  const modeRef = useRef(mode);
+  const durationsRef = useRef(durations);
+  const secondsLeftRef = useRef(secondsLeft);
+  const onTickRef = useRef<((elapsedSeconds: number) => void) | null>(null);
+  const onCompleteRef = useRef<(() => void) | null>(null);
 
-  //Clear any running interval
   const clearTimer = useCallback(() => {
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
+    deadlineRef.current = null;
   }, []);
 
-  // When mode changes: wipe the interval and reset seconds
-  const setMode = useCallback(
-    (newMode: TimerMode) => {
-      clearTimer();
-      setStatus("idle");
-      setModeState(newMode);
-      setSecondsLeft(durations[newMode]);
-    },
-    [clearTimer, durations],
-  );
+  const setRemainingSeconds = useCallback((nextSeconds: number) => {
+    secondsLeftRef.current = nextSeconds;
+    setSecondsLeft(nextSeconds);
+  }, []);
 
-  // Start / Resume
+  const completeSession = useCallback(() => {
+    const completedMode = modeRef.current;
+    clearTimer();
+    setStatus("idle");
+    setRemainingSeconds(durationsRef.current[completedMode]);
+    onCompleteRef.current?.();
+  }, [clearTimer, setRemainingSeconds]);
+
+  const syncTimer = useCallback(() => {
+    if (deadlineRef.current === null) return;
+
+    const nextSeconds = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+    const elapsedSeconds = Math.max(0, secondsLeftRef.current - nextSeconds);
+
+    if (elapsedSeconds > 0) {
+      onTickRef.current?.(elapsedSeconds);
+      setRemainingSeconds(nextSeconds);
+    }
+
+    if (nextSeconds === 0) {
+      completeSession();
+    }
+  }, [completeSession, setRemainingSeconds]);
+
   const start = useCallback(() => {
-    setStatus("running");
-    // setInterval fires every 1000ms.
-    // i use the functional updater form of setState so the callback always
-    // reads the *latest* value of secondsLeft — not a stale closure capture.
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearTimer();
-          setStatus("idle");
-          onCompleteRef.current?.(); //  NEW: fire the completion callback
-          return durations[currentMode]; // resets to full duration immediately
-        }
-        onTickRef.current?.();
-        return prev - 1;
-      });
-    }, 1000);
-  }, [clearTimer]);
+    if (intervalRef.current !== null) return;
 
-  // Pause
+    const remaining = secondsLeftRef.current;
+    if (remaining <= 0) {
+      setRemainingSeconds(durationsRef.current[modeRef.current]);
+      return;
+    }
+
+    deadlineRef.current = Date.now() + remaining * 1000;
+    setStatus("running");
+    intervalRef.current = setInterval(syncTimer, TIMER_REFRESH_MS);
+  }, [setRemainingSeconds, syncTimer]);
+
   const pause = useCallback(() => {
+    syncTimer();
+    if (intervalRef.current === null) return;
     clearTimer();
     setStatus("paused");
-  }, [clearTimer]);
+  }, [clearTimer, syncTimer]);
 
-  // Reset
   const reset = useCallback(() => {
     clearTimer();
     setStatus("idle");
-    setSecondsLeft(durations[currentMode]);
-  }, [clearTimer, durations, currentMode]);
+    setRemainingSeconds(durationsRef.current[modeRef.current]);
+  }, [clearTimer, setRemainingSeconds]);
 
-  // Cleanup
-  // If the component using this hook unmounts while the timer is running,
-  // i MUST clear the interval or it keeps firing forever
-  // (and tries to setState on an unmounted component → memory leak).
-  useEffect(() => {
-    return () => clearTimer();
-  }, [clearTimer]);
+  const setMode = useCallback(
+    (nextMode: TimerMode) => {
+      if (nextMode === modeRef.current) return;
+      clearTimer();
+      modeRef.current = nextMode;
+      setModeState(nextMode);
+      setStatus("idle");
+      setRemainingSeconds(durationsRef.current[nextMode]);
+    },
+    [clearTimer, setRemainingSeconds],
+  );
 
-  // progress (0 → 1)
-  // progress = elapsed / total = (total - left) / total
-  const total = durations[currentMode] || 1;
-  const progress = 1 - secondsLeft / total;
+  const updateDuration = useCallback(
+    (targetMode: TimerMode, minutes: number) => {
+      const safeMinutes = Number.isFinite(minutes) ? Math.max(1, Math.round(minutes)) : 1;
+      const nextDuration = safeMinutes * 60;
 
-  const updateDuration = (mode: TimerMode, minutes: number) => {
-    const seconds = minutes * 60;
-    setDurations((prev) => {
-      const updated = {
-        ...prev,
-        [mode]: seconds,
-      };
-      // if current mode is affected → reset timer immediately
-      if (mode === currentMode) {
+      durationsRef.current = { ...durationsRef.current, [targetMode]: nextDuration };
+      setDurations(durationsRef.current);
+
+      if (targetMode === modeRef.current) {
         clearTimer();
         setStatus("idle");
-        setSecondsLeft(seconds);
+        setRemainingSeconds(nextDuration);
       }
-      return updated;
-    });
-  };
+    },
+    [clearTimer, setRemainingSeconds],
+  );
 
-  const onTickRef = useRef<(() => void) | null>(null);
+  const setOnTick = useCallback((callback: (elapsedSeconds: number) => void) => {
+    onTickRef.current = callback;
+  }, []);
 
-  const setOnTick = (fn: () => void) => {
-    onTickRef.current = fn;
-  };
+  const setOnComplete = useCallback((callback: () => void) => {
+    onCompleteRef.current = callback;
+  }, []);
 
-  const onCompleteRef = useRef<(() => void) | null>(null);
+  useEffect(() => clearTimer, [clearTimer]);
 
-  const setOnComplete = (fn: () => void) => {
-    onCompleteRef.current = fn;
-  };
+  const total = durations[mode] || 1;
+  const progress = Math.min(1, Math.max(0, 1 - secondsLeft / total));
 
   return {
-    mode: currentMode,
+    mode,
     status,
     secondsLeft,
     progress,
     durations,
     updateDuration,
     setMode,
+    setOnTick,
+    setOnComplete,
     start,
     pause,
     reset,
-    setOnTick,
-    setOnComplete,
   };
 }

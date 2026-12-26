@@ -1,8 +1,9 @@
-import React from "react";
-import { formatTime } from "../TimerPanel/TimerDisplay";
+import React, { type KeyboardEvent } from "react";
+import { formatTime } from "../../utils/time";
 import { useTaskContext } from "../../context/TaskContext";
 import { Trash } from "lucide-react";
 import { type Task } from "../../types";
+import { useTimerContext } from "../../context/TimerContext";
 
 interface TaskItemProps {
   task: Task;
@@ -10,12 +11,27 @@ interface TaskItemProps {
 
 const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
   const { deleteTask, activeTaskId, setActiveTaskId } = useTaskContext();
+  const { playButtonClick } = useTimerContext();
   const isActive = activeTaskId === task.id;
+  const selectTask = () => {
+    playButtonClick();
+    setActiveTaskId(isActive ? null : task.id);
+  };
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      selectTask();
+    }
+  };
 
   return (
     <div
       className={`task-item ${isActive ? "is-active" : ""}`}
-      onClick={() => setActiveTaskId(task.id)}
+      onClick={selectTask}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
+      aria-pressed={isActive}
     >
       {/* Dynamic left text with proper padding clearance */}
       <span className="task-item__name">
@@ -26,6 +42,7 @@ const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
       <button
         onClick={(e) => {
           e.stopPropagation();
+          playButtonClick();
           deleteTask(task.id);
         }}
         className="task-item__delete-btn"
