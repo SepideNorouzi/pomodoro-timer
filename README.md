@@ -13,7 +13,8 @@ This is a personal Pomodoro timer app built to support deep study sessions. The 
 - **Multiple timer modes** — Focus, Short Break, and Long Break
 - **Accurate countdown** — A deadline-based timer stays accurate after tab throttling or device sleep
 - **Retro sound design** — Synthesized keyboard-click feedback, a start chime, and a gentle completion melody
-- **Task input & sidebar** — Add, select, delete, and track tasks alongside your timer
+- **Task input & sidebar** — Add, select, rename, delete, and track tasks alongside your timer
+- **Dated study log** — Tasks are grouped by the day they were added, with daily and all-time focus totals
 - **Progress bar** — Visual feedback for the current session
 - **Action buttons** — Reset, skip, and manage your session flow
 - **Clean, modular architecture** — Components are small and focused

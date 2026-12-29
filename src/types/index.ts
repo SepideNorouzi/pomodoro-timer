@@ -13,4 +13,6 @@ export interface Task {
   name: string;
   totalSeconds: number;
   colorIndex: number;
+  dateKey: string;
+  dailySeconds: Record<string, number>;
 }

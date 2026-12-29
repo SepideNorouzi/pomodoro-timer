@@ -1,15 +1,12 @@
 import { type Task } from "../../types";
+import { formatDateHeading, formatDateLong } from "../../utils/date";
+import { formatTime } from "../../utils/time";
 import TaskItem from "./TaskItem";
 
 interface TaskListProps {
   tasks: Task[];
 }
 
-// Two states:
-//   1. Empty  → show the "no tasks added" placeholder
-//   2. Has tasks → show the column headers + a TaskItem for each task
-
-// The header row ("task | duration") only appears once the list is non-empty,
 const TaskList = ({ tasks }: TaskListProps) => {
   if (tasks.length === 0) {
     return (
@@ -19,18 +16,36 @@ const TaskList = ({ tasks }: TaskListProps) => {
     );
   }
 
+  const groupedTasks = tasks.reduce<Record<string, Task[]>>((groups, task) => {
+    (groups[task.dateKey] ??= []).push(task);
+    return groups;
+  }, {});
+  const dateKeys = Object.keys(groupedTasks).sort((a, b) => b.localeCompare(a));
+
   return (
     <div className="task-list">
-      {/* Column header */}
-      <div className="task-list__header">
-        <span>task</span>
-        <span>duration</span>
-      </div>
+      {dateKeys.map((dateKey) => {
+        const datedTasks = groupedTasks[dateKey];
+        const dailyTotal = datedTasks.reduce(
+          (total, task) => total + (task.dailySeconds[dateKey] ?? 0),
+          0,
+        );
 
-      {/* Task rows */}
-      {tasks.map((task) => (
-        <TaskItem key={task.id} task={task} />
-      ))}
+        return (
+          <section className="task-day" key={dateKey}>
+            <header className="task-day__header">
+              <div>
+                <h3>{formatDateHeading(dateKey)}</h3>
+                <span>{formatDateLong(dateKey)}</span>
+              </div>
+              <strong title="Study time for this day">{formatTime(dailyTotal)}</strong>
+            </header>
+            <div className="task-day__items">
+              {datedTasks.map((task) => <TaskItem key={task.id} task={task} />)}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 };
